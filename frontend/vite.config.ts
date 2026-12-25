@@ -37,6 +37,18 @@ export default defineConfig({
         target: 'http://localhost:5000',
         changeOrigin: true,
       },
+      '/viewer3d': {
+        target: 'http://localhost:5000',
+        changeOrigin: true,
+      },
+      '/viewer_data': {
+        target: 'http://localhost:5000',
+        changeOrigin: true,
+      },
+      '/outputs': {
+        target: 'http://localhost:5000',
+        changeOrigin: true,
+      },
     },
   },
 })

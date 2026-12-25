@@ -1,362 +1,101 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
+import { ArrowRight, ChevronLeft, ChevronRight, Maximize2, RotateCcw, X } from 'lucide-react';
 import { useAppStore } from '@/store/useAppStore';
 import { getSamples, getSamplePreview } from '@/api/experiment';
-import { Sliders, Image, Layers, Play, Settings } from 'lucide-react';
+
+function Range({title, value, min, max, step, change, unit = ''}: {
+  title: string; value: number; min: number; max: number; step: number;
+  change: (v: number) => void; unit?: string;
+}) {
+  return <label className="setting">
+    <span>{title}</span><output>{unit === '%' ? Math.round(value * 100) : value}{unit}</output>
+    <input type="range" min={min} max={max} step={step} value={value}
+      style={{background: 'linear-gradient(to right, #394440 ' + (value-min)/(max-min)*100 + '%, #e3e5e1 0)'}}
+      onChange={e => change(Number(e.target.value))} />
+  </label>;
+}
 
 export function ConfigPage() {
-  const navigate = useNavigate();
-  const {
-    currentSample,
-    samplePreview,
-    attackMethod,
-    attackParams,
-    defenseMethod,
-    defenseParams,
-    setCurrentSample,
-    setSamplePreview,
-    setAttackMethod,
-    setAttackParams,
-    setDefenseMethod,
-    setDefenseParams,
-  } = useAppStore();
-
+  const { currentSample: id, setCurrentSample, batchSize, setBatchSize, samplePreview: preview,
+    setSamplePreview, attackParams: a, defenseParams: d, setAttackParams, setDefenseParams } = useAppStore();
   const [samples, setSamples] = useState<string[]>([]);
-  const [loading, setLoading] = useState(false);
-
-  // 加载样本列表
+  const [error, setError] = useState('');
+  const [zoom, setZoom] = useState('');
+  const index = samples.indexOf(id);
+  function select(next: string) {
+    setCurrentSample(next);
+    if (samples.length - samples.indexOf(next) < batchSize) setBatchSize(1);
+  }
   useEffect(() => {
-    getSamples().then(setSamples).catch(console.error);
-  }, []);
-
-  // 加载样本预览
+    getSamples().then(list => {
+      setSamples(list);
+      if (!list.length) setError('没有可用样本');
+      else if (!list.includes(useAppStore.getState().currentSample)) setCurrentSample(list[0]);
+    }).catch(() => setError('无法读取样本列表，请检查后端连接'));
+  }, [setCurrentSample]);
   useEffect(() => {
-    if (currentSample) {
-      setLoading(true);
-      getSamplePreview(currentSample)
-        .then(setSamplePreview)
-        .catch(console.error)
-        .finally(() => setLoading(false));
-    }
-  }, [currentSample]);
-
-  const handleRunExperiment = () => {
-    // 跳转到实验运行页面
-    navigate('/experiment');
-  };
-
-  return (
-    <div className="min-h-screen bg-[#0a0a1a] text-white">
-      {/* 顶部导航 */}
-      <header className="border-b border-cyan-500/30 bg-[#1a1a2e]/80 backdrop-blur-sm">
-        <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
-          <h1 className="text-2xl font-bold tracking-wider" style={{ fontFamily: 'Orbitron, sans-serif' }}>
-            <span className="text-cyan-400">3D</span> 对抗鲁棒性研究平台
-          </h1>
-          <nav className="flex gap-6">
-            <button onClick={() => navigate('/')} className="text-cyan-400 hover:text-cyan-300 transition-colors">实验配置</button>
-            <button onClick={() => navigate('/experiment')} className="text-gray-400 hover:text-cyan-400 transition-colors">实验运行</button>
-            <button onClick={() => navigate('/history')} className="text-gray-400 hover:text-cyan-400 transition-colors">历史记录</button>
-          </nav>
-        </div>
-      </header>
-
-      <div className="max-w-7xl mx-auto px-6 py-8 flex gap-8">
-        {/* 左侧配置面板 */}
-        <div className="w-[320px] space-y-6">
-          {/* 样本选择 */}
-          <div className="bg-[#1a1a2e] rounded-xl p-5 border border-cyan-500/20">
-            <div className="flex items-center gap-2 mb-4">
-              <Layers className="w-5 h-5 text-cyan-400" />
-              <h2 className="text-lg font-semibold">样本选择</h2>
-            </div>
-            <select
-              value={currentSample}
-              onChange={(e) => setCurrentSample(e.target.value)}
-              className="w-full bg-[#0a0a1a] border border-cyan-500/30 rounded-lg px-4 py-3 text-white focus:border-cyan-400 focus:outline-none transition-colors"
-            >
-              {samples.map((s) => (
-                <option key={s} value={s}>{s}</option>
-              ))}
-            </select>
-          </div>
-
-          {/* 攻击配置 */}
-          <div className="bg-[#1a1a2e] rounded-xl p-5 border border-cyan-500/20">
-            <div className="flex items-center gap-2 mb-4">
-              <Sliders className="w-5 h-5 text-cyan-400" />
-              <h2 className="text-lg font-semibold">攻击配置</h2>
-            </div>
-            
-            <div className="space-y-4">
-              <div>
-                <label className="text-sm text-gray-400 mb-2 block">攻击方法</label>
-                <select
-                  value={attackMethod}
-                  onChange={(e) => setAttackMethod(e.target.value as 'FGSM' | 'PGD')}
-                  className="w-full bg-[#0a0a1a] border border-cyan-500/30 rounded-lg px-4 py-2 text-white focus:border-cyan-400 focus:outline-none"
-                >
-                  <option value="FGSM">FGSM</option>
-                  <option value="PGD">PGD</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="text-sm text-gray-400 mb-2 block">扰动大小 (ε): {attackParams.epsilon}</label>
-                <input
-                  type="range"
-                  min="0.01"
-                  max="0.5"
-                  step="0.01"
-                  value={attackParams.epsilon}
-                  onChange={(e) => {
-                    const newValue = parseFloat(e.target.value);
-                    if (newValue !== attackParams.epsilon) {
-                      setAttackParams({ ...attackParams, epsilon: newValue });
-                    }
-                  }}
-                  className="w-full accent-cyan-400"
-                />
-              </div>
-
-              <div>
-                <label className="text-sm text-gray-400 mb-2 block">扰动比例: {attackParams.perturb_ratio}</label>
-                <input
-                  type="range"
-                  min="0.05"
-                  max="0.5"
-                  step="0.01"
-                  value={attackParams.perturb_ratio}
-                  onChange={(e) => {
-                    const newValue = parseFloat(e.target.value);
-                    if (newValue !== attackParams.perturb_ratio) {
-                      setAttackParams({ ...attackParams, perturb_ratio: newValue });
-                    }
-                  }}
-                  className="w-full accent-cyan-400"
-                />
-              </div>
-
-              {attackMethod === 'PGD' && (
-                <>
-                  <div>
-                    <label className="text-sm text-gray-400 mb-2 block">迭代次数: {attackParams.steps}</label>
-                    <input
-                      type="range"
-                      min="1"
-                      max="50"
-                      step="1"
-                      value={attackParams.steps}
-                      onChange={(e) => {
-                        const newValue = parseInt(e.target.value);
-                        if (newValue !== attackParams.steps) {
-                          setAttackParams({ ...attackParams, steps: newValue });
-                        }
-                      }}
-                      className="w-full accent-cyan-400"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-sm text-gray-400 mb-2 block">步长: {attackParams.step_size}</label>
-                    <input
-                      type="range"
-                      min="0.001"
-                      max="0.1"
-                      step="0.001"
-                      value={attackParams.step_size}
-                      onChange={(e) => {
-                        const newValue = parseFloat(e.target.value);
-                        if (newValue !== attackParams.step_size) {
-                          setAttackParams({ ...attackParams, step_size: newValue });
-                        }
-                      }}
-                      className="w-full accent-cyan-400"
-                    />
-                  </div>
-                </>
-              )}
-            </div>
-          </div>
-
-          {/* 防御配置 */}
-          <div className="bg-[#1a1a2e] rounded-xl p-5 border border-cyan-500/20">
-            <div className="flex items-center gap-2 mb-4">
-              <Settings className="w-5 h-5 text-cyan-400" />
-              <h2 className="text-lg font-semibold">防御配置</h2>
-            </div>
-            
-            <div className="space-y-4">
-              <div>
-                <label className="text-sm text-gray-400 mb-2 block">防御方法</label>
-                <select
-                  value={defenseMethod}
-                  onChange={(e) => setDefenseMethod(e.target.value as 'SOR' | 'Gaussian')}
-                  className="w-full bg-[#0a0a1a] border border-cyan-500/30 rounded-lg px-4 py-2 text-white focus:border-cyan-400 focus:outline-none"
-                >
-                  <option value="SOR">SOR滤波</option>
-                  <option value="Gaussian">高斯模糊</option>
-                </select>
-              </div>
-
-              {defenseMethod === 'SOR' && (
-                <>
-                  <div>
-                    <label className="text-sm text-gray-400 mb-2 block">近邻数 (k): {defenseParams.k}</label>
-                    <input
-                      type="range"
-                      min="5"
-                      max="50"
-                      step="1"
-                      value={defenseParams.k}
-                      onChange={(e) => {
-                        const newValue = parseInt(e.target.value);
-                        if (newValue !== defenseParams.k) {
-                          setDefenseParams({ ...defenseParams, k: newValue });
-                        }
-                      }}
-                      className="w-full accent-cyan-400"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-sm text-gray-400 mb-2 block">标准差阈值: {defenseParams.std_ratio}</label>
-                    <input
-                      type="range"
-                      min="0.5"
-                      max="3"
-                      step="0.1"
-                      value={defenseParams.std_ratio}
-                      onChange={(e) => {
-                        const newValue = parseFloat(e.target.value);
-                        if (newValue !== defenseParams.std_ratio) {
-                          setDefenseParams({ ...defenseParams, std_ratio: newValue });
-                        }
-                      }}
-                      className="w-full accent-cyan-400"
-                    />
-                  </div>
-                </>
-              )}
-
-              {defenseMethod === 'Gaussian' && (
-                <>
-                  <div>
-                    <label className="text-sm text-gray-400 mb-2 block">核大小: {defenseParams.kernel_size}</label>
-                    <input
-                      type="range"
-                      min="3"
-                      max="15"
-                      step="2"
-                      value={defenseParams.kernel_size}
-                      onChange={(e) => {
-                        const newValue = parseInt(e.target.value);
-                        if (newValue !== defenseParams.kernel_size) {
-                          setDefenseParams({ ...defenseParams, kernel_size: newValue });
-                        }
-                      }}
-                      className="w-full accent-cyan-400"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-sm text-gray-400 mb-2 block">Sigma: {defenseParams.sigma}</label>
-                    <input
-                      type="range"
-                      min="0.5"
-                      max="5"
-                      step="0.1"
-                      value={defenseParams.sigma}
-                      onChange={(e) => {
-                        const newValue = parseFloat(e.target.value);
-                        if (newValue !== defenseParams.sigma) {
-                          setDefenseParams({ ...defenseParams, sigma: newValue });
-                        }
-                      }}
-                      className="w-full accent-cyan-400"
-                    />
-                  </div>
-                </>
-              )}
-            </div>
-          </div>
-
-          {/* 运行按钮 */}
-          <button
-            onClick={handleRunExperiment}
-            className="w-full bg-cyan-500 hover:bg-cyan-400 text-black font-semibold rounded-xl px-6 py-4 flex items-center justify-center gap-2 transition-all shadow-lg shadow-cyan-500/20 hover:shadow-cyan-400/30"
-          >
-            <Play className="w-5 h-5" />
-            运行实验
-          </button>
-        </div>
-
-        {/* 右侧预览面板 */}
-        <div className="flex-1 space-y-6">
-          {/* 样本信息 */}
-          {samplePreview && (
-            <div className="bg-[#1a1a2e] rounded-xl p-5 border border-cyan-500/20">
-              <h2 className="text-lg font-semibold mb-4">样本信息</h2>
-              <div className="grid grid-cols-2 gap-4 text-sm">
-                <div>
-                  <span className="text-gray-400">样本序号:</span>
-                  <span className="ml-2 text-cyan-400">{samplePreview.sample_id}</span>
-                </div>
-                <div>
-                  <span className="text-gray-400">点数:</span>
-                  <span className="ml-2 text-cyan-400">{samplePreview.point_count}</span>
-                </div>
-                <div>
-                  <span className="text-gray-400">标注:</span>
-                  <span className="ml-2 text-cyan-400">{samplePreview.labels?.join(', ') || '-'}</span>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* 图像和BEV预览（横向并排） */}
-          <div className="grid grid-cols-2 gap-5">
-            {/* 图像预览 */}
-            <div className="bg-[#1a1a2e] rounded-xl p-5 border border-cyan-500/20">
-              <div className="flex items-center gap-2 mb-4">
-                <Image className="w-5 h-5 text-cyan-400" />
-                <h2 className="text-lg font-semibold">原始图像</h2>
-              </div>
-              <div className="aspect-[4/3] bg-[#0a0a1a] rounded-lg overflow-hidden flex items-center justify-center">
-                {loading ? (
-                  <div className="text-gray-400 animate-pulse">加载中...</div>
-                ) : samplePreview?.image_path ? (
-                  <img
-                    src={`/files/${samplePreview.image_path}`}
-                    alt="原始图像"
-                    className="w-full h-full object-contain"
-                  />
-                ) : (
-                  <div className="text-gray-400">无图像</div>
-                )}
-              </div>
-            </div>
-
-            {/* BEV预览 */}
-            <div className="bg-[#1a1a2e] rounded-xl p-5 border border-cyan-500/20">
-              <div className="flex items-center gap-2 mb-4">
-                <Layers className="w-5 h-5 text-cyan-400" />
-                <h2 className="text-lg font-semibold">点云BEV视图</h2>
-              </div>
-              <div className="aspect-square bg-[#0a0a1a] rounded-lg overflow-hidden flex items-center justify-center">
-                {loading ? (
-                  <div className="text-gray-400 animate-pulse">加载中...</div>
-                ) : samplePreview?.bev_path ? (
-                  <img
-                    src={`/files/${samplePreview.bev_path}`}
-                    alt="BEV视图"
-                    className="w-full h-full object-contain"
-                  />
-                ) : (
-                  <div className="text-gray-400">无BEV数据</div>
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
+    if (index < 0) return;
+    let live = true;
+    setError('');
+    setSamplePreview(null);
+    getSamplePreview(id).then(item => { if (live) setSamplePreview(item); })
+      .catch(() => { if (live) setError('样本预览加载失败'); });
+    return () => { live = false; };
+  }, [id, index, setSamplePreview]);
+  const image = (path: string | undefined, title: string) => path ?
+    <button className="frame" onClick={() => setZoom('/files/' + path)} aria-label={'放大' + title}>
+      <img src={'/files/' + path} alt={title}/><Maximize2 size={16}/>
+    </button> : <div className="loading">{error || '读取样本中…'}</div>;
+  const labels = (preview?.labels || []).filter(name => name !== 'DontCare');
+  return <main className="workspace">
+    <div className="heading"><h1>实验配置</h1><span>KITTI / training</span>
+      <Link className="primary" to="/experiment">确认配置 <ArrowRight size={16}/></Link>
     </div>
-  );
+    <div className="desk">
+      <section className="sheet samples">
+        <div className="toolbar">
+          <label>样本<select value={id} onChange={e => select(e.target.value)}>
+            {samples.map(s => <option key={s}>{s}</option>)}</select></label>
+          <div className="stepper"><button aria-label="上一样本" disabled={index <= 0} onClick={() => select(samples[index-1])}><ChevronLeft size={16}/></button>
+            <button aria-label="下一样本" disabled={index < 0 || index >= samples.length-1} onClick={() => select(samples[index+1])}><ChevronRight size={16}/></button></div>
+          <label className="batch">评估数量<select value={batchSize} onChange={e => setBatchSize(Number(e.target.value))}>
+            {[1,10,50,100,200].map(n => <option key={n} value={n} disabled={samples.length-index<n}>{n} 个</option>)}</select></label>
+        </div>
+        <figure><figcaption>前视相机 <small>CAM 02</small></figcaption>{image(preview?.image_path,'前视图像')}</figure>
+        <div className="lower">
+          <figure><figcaption>点云俯视图 <small>BEV</small></figcaption>{image(preview?.bev_path,'点云俯视图')}</figure>
+          <div className="metadata"><h2>样本信息</h2>
+            <dl><dt>样本编号</dt><dd>{id}</dd><dt>点云数量</dt><dd>{preview?.point_count.toLocaleString() ?? '—'}</dd>
+            <dt>标注目标</dt><dd>{preview ? labels.length : '—'}</dd></dl>
+            {[...new Set(labels)].map(name => <div className="object" key={name}>{name}<span>× {labels.filter(n => n === name).length}</span></div>)}
+            {batchSize > 1 && <p>从 {id} 到 {samples[index+batchSize-1]}，仅预览首个样本。</p>}
+          </div>
+        </div>
+      </section>
+      <aside className="sheet settings">
+        <div className="toolbar"><h2>实验参数</h2><button onClick={() => {
+          const defaults = useAppStore.getInitialState();
+          setAttackParams(defaults.attackParams); setDefenseParams(defaults.defenseParams);
+        }}><RotateCcw size={14}/>恢复默认</button></div>
+        <fieldset><legend>点云扰动 <small>随机符号</small></legend>
+          <Range title="扰动幅度" value={a.epsilon} min={0.01} max={0.5} step={0.01} unit=" m" change={epsilon => setAttackParams({...a, epsilon})}/>
+          <Range title="扰动比例" value={a.perturb_ratio} min={0.05} max={0.5} step={0.01} unit="%" change={perturb_ratio => setAttackParams({...a, perturb_ratio})}/>
+        </fieldset>
+        <fieldset><legend>图像攻击 <small>ART PGD · 归一化</small></legend>
+          <Range title="扰动上限" value={a.epsilon_image} min={0.001} max={0.2} step={0.001} change={epsilon_image => setAttackParams({...a, epsilon_image})}/>
+          <Range title="迭代次数" value={a.steps} min={1} max={50} step={1} change={steps => setAttackParams({...a, steps})}/>
+          <Range title="步长" value={a.step_size} min={0.001} max={0.1} step={0.001} change={step_size => setAttackParams({...a, step_size})}/>
+        </fieldset>
+        <fieldset><legend>防御处理 <small>扫描线修复与自适应滤波</small></legend>
+          <Range title="近邻数" value={d.k} min={5} max={50} step={1} change={k => setDefenseParams({...d, k})}/>
+          <Range title="标准差阈值" value={d.std_ratio} min={0.5} max={3} step={0.1} change={std_ratio => setDefenseParams({...d, std_ratio})}/>
+          <Range title="高斯核大小" value={d.kernel_size} min={3} max={15} step={2} change={kernel_size => setDefenseParams({...d, kernel_size})}/>
+          <Range title="高斯标准差" value={d.sigma} min={0.5} max={5} step={0.1} change={sigma => setDefenseParams({...d, sigma})}/>
+        </fieldset>
+        <p>同时计算原 SOR 防御基线。建议批量评估 AP40。</p>
+      </aside>
+    </div>
+    {zoom && <button autoFocus aria-label="关闭预览" className="zoom" onClick={() => setZoom('')} onKeyDown={e => {if(e.key==='Escape') setZoom('')}}><X/><img src={zoom} alt="放大预览"/></button>}
+  </main>;
 }

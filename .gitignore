@@ -27,7 +27,11 @@ experiment_scripts/
 
 docs_summary/
 
-tests/
+tests/*
+!tests/test_report_contract.py
+!tests/test_art_web.py
+!tests/conftest.py
+!tests/README.md
 
 scripts/deprecated/
 scripts/install/
@@ -41,7 +45,15 @@ D:/
 
 node_modules/
 
+.archive/
+
 .ipynb_checkpoints/
 .DS_Store
 Thumbs.db
 .vscode/
+
+!/start_backend.bat
+!/start_backend.ps1
+/.deps/
+/.acl-reports/
+/.pytest_cache/

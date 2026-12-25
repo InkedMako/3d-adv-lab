@@ -1,7 +1,12 @@
 import { create } from 'zustand';
+import type { ExperimentResult } from '@/api/experiment';
+
+// 统一复用 API 层的类型，避免两处定义漂移（曾出现 mode/warnings 字段漏加）
+export type { ExperimentResult };
 
 export interface AttackParams {
   epsilon: number;
+  epsilon_image: number;
   perturb_ratio: number;
   steps: number;
   step_size: number;
@@ -14,34 +19,6 @@ export interface DefenseParams {
   sigma: number;
 }
 
-export interface ExperimentResult {
-  id: string;
-  sample_id: string;
-  timestamp: string;
-  attack_method: string;
-  defense_method: string;
-  attack_params: AttackParams;
-  defense_params: DefenseParams;
-  predictions: {
-    original: { class: string; confidence: number };
-    attacked: { class: string; confidence: number };
-    defended: { class: string; confidence: number };
-  };
-  attack_success: boolean;
-  defense_success: boolean;
-  images: {
-    original: string;
-    attacked: string;
-    defended: string;
-    comparison: string;
-  };
-  bevs: {
-    original: string;
-    attacked: string;
-    defended: string;
-  };
-}
-
 export interface SamplePreview {
   sample_id: string;
   image_path: string;
@@ -51,16 +28,18 @@ export interface SamplePreview {
 }
 
 interface AppState {
+  batchSize: number;
+  setBatchSize: (size: number) => void;
   // 当前选择的样本
   currentSample: string;
   samplePreview: SamplePreview | null;
   
   // 攻击配置
-  attackMethod: 'FGSM' | 'PGD';
+  attackMethod: 'PGD';
   attackParams: AttackParams;
   
   // 防御配置
-  defenseMethod: 'SOR' | 'Gaussian';
+  defenseMethod: 'SOR';
   defenseParams: DefenseParams;
   
   // 实验状态
@@ -74,9 +53,7 @@ interface AppState {
   // 操作方法
   setCurrentSample: (sample: string) => void;
   setSamplePreview: (preview: SamplePreview | null) => void;
-  setAttackMethod: (method: 'FGSM' | 'PGD') => void;
   setAttackParams: (params: AttackParams) => void;
-  setDefenseMethod: (method: 'SOR' | 'Gaussian') => void;
   setDefenseParams: (params: DefenseParams) => void;
   setExperimentRunning: (running: boolean) => void;
   setExperimentProgress: (progress: number) => void;
@@ -86,13 +63,16 @@ interface AppState {
 }
 
 export const useAppStore = create<AppState>((set) => ({
+  batchSize: 1,
+  setBatchSize: batchSize => set({ batchSize }),
   // 初始状态
   currentSample: '000000',
   samplePreview: null,
   
-  attackMethod: 'FGSM',
+  attackMethod: 'PGD',
   attackParams: {
     epsilon: 0.3,
+    epsilon_image: 0.05,
     perturb_ratio: 0.22,
     steps: 10,
     step_size: 0.01,
@@ -115,9 +95,7 @@ export const useAppStore = create<AppState>((set) => ({
   // 操作方法
   setCurrentSample: (sample) => set({ currentSample: sample }),
   setSamplePreview: (preview) => set({ samplePreview: preview }),
-  setAttackMethod: (method) => set({ attackMethod: method }),
   setAttackParams: (params) => set({ attackParams: params }),
-  setDefenseMethod: (method) => set({ defenseMethod: method }),
   setDefenseParams: (params) => set({ defenseParams: params }),
   setExperimentRunning: (running) => set({ experimentRunning: running }),
   setExperimentProgress: (progress) => set({ experimentProgress: progress }),

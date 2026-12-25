@@ -1,5 +1,6 @@
+import { KittiPanel } from '@/components/KittiPanel';
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+
 import { getHistory, getHistoryDetail, ExperimentResult } from '@/api/experiment';
 import { Clock, Image, Layers, CheckCircle, XCircle, BarChart3, X, Calendar, Target, Shield } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from 'recharts';
@@ -10,9 +11,9 @@ function DetailModal({ result, onClose }: { result: ExperimentResult | null; onC
 
   // 准备置信度图表数据
   const chartData = [
-    { name: '原始', value: result.predictions.original?.confidence || 0, color: '#00d9ff' },
-    { name: '攻击后', value: result.predictions.attacked?.confidence || 0, color: '#ff4444' },
-    { name: '防御后', value: result.predictions.defended?.confidence || 0, color: '#44ff44' },
+    { name: '原始', value: result.predictions.original?.confidence || 0, color: '#435766' },
+    { name: '攻击后', value: result.predictions.attacked?.confidence || 0, color: '#d14b2b' },
+    { name: '防御后', value: result.predictions.defended?.confidence || 0, color: '#357861' },
   ];
 
   return (
@@ -22,86 +23,87 @@ function DetailModal({ result, onClose }: { result: ExperimentResult | null; onC
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="bg-[#1a1a2e] rounded-2xl max-w-5xl w-full max-h-[90vh] overflow-y-auto border border-cyan-500/30 shadow-2xl">
+      <div className="bg-white rounded-2xl max-w-5xl w-full max-h-[90vh] overflow-y-auto border border-stone-200 shadow-2xl">
         {/* 模态框头部 */}
-        <div className="sticky top-0 bg-[#1a1a2e] border-b border-cyan-500/20 px-6 py-4 flex items-center justify-between">
+        <div className="sticky top-0 bg-white border-b border-stone-200 px-6 py-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-cyan-500/20 flex items-center justify-center">
-              <Target className="w-5 h-5 text-cyan-400" />
+            <div className="w-10 h-10 rounded-full bg-stone-100 flex items-center justify-center">
+              <Target className="w-5 h-5 text-stone-800" />
             </div>
             <div>
               <h2 className="text-xl font-bold">实验详情</h2>
-              <p className="text-sm text-gray-400">样本 {result.sample_id}</p>
+              <p className="text-sm text-stone-600">样本 {result.sample_id}</p>
             </div>
           </div>
           <button 
             onClick={onClose}
-            className="w-10 h-10 rounded-full bg-[#0a0a1a] hover:bg-red-500/20 flex items-center justify-center transition-colors"
+            className="w-10 h-10 rounded-full bg-stone-100 hover:bg-red-500/20 flex items-center justify-center transition-colors"
           >
-            <X className="w-5 h-5 text-gray-400 hover:text-red-400" />
+            <X className="w-5 h-5 text-stone-600 hover:text-red-700" />
           </button>
         </div>
 
         {/* 模态框内容 */}
         <div className="p-6 space-y-6">
           {/* 基本信息 */}
-          <div className="bg-[#0a0a1a] rounded-xl p-5 border border-cyan-500/20">
+          <div className="bg-stone-100 rounded-lg p-5 border border-stone-200">
             <div className="flex items-center gap-2 mb-4">
-              <Calendar className="w-5 h-5 text-cyan-400" />
+              <Calendar className="w-5 h-5 text-stone-800" />
               <h3 className="text-lg font-semibold">实验参数</h3>
             </div>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
-              <div className="bg-[#1a1a2e] rounded-lg p-3">
-                <div className="text-gray-400 mb-1">样本编号</div>
-                <div className="text-cyan-400 font-medium">{result.sample_id}</div>
+              <div className="bg-white rounded-lg p-3">
+                <div className="text-stone-600 mb-1">样本编号</div>
+                <div className="text-stone-800 font-medium">{result.sample_id}</div>
               </div>
-              <div className="bg-[#1a1a2e] rounded-lg p-3">
-                <div className="text-gray-400 mb-1">实验时间</div>
-                <div className="text-cyan-400 font-medium">{result.timestamp || result.id.split('_').slice(-2).join('_')}</div>
+              <div className="bg-white rounded-lg p-3">
+                <div className="text-stone-600 mb-1">实验时间</div>
+                <div className="text-stone-800 font-medium">{result.timestamp || result.id.split('_').slice(-2).join('_')}</div>
               </div>
-              <div className="bg-[#1a1a2e] rounded-lg p-3">
-                <div className="text-gray-400 mb-1">攻击方法</div>
-                <div className="text-cyan-400 font-medium">{result.attack_method}</div>
+              <div className="bg-white rounded-lg p-3">
+                <div className="text-stone-600 mb-1">攻击方法</div>
+                <div className="text-stone-800 font-medium">{result.attack_method}</div>
               </div>
-              <div className="bg-[#1a1a2e] rounded-lg p-3">
-                <div className="text-gray-400 mb-1">防御方法</div>
-                <div className="text-cyan-400 font-medium">{result.defense_method}</div>
+              <div className="bg-white rounded-lg p-3">
+                <div className="text-stone-600 mb-1">防御方法</div>
+                <div className="text-stone-800 font-medium">{result.defense_method}</div>
               </div>
             </div>
           </div>
 
+          <KittiPanel result={result} />
           {/* 置信度分析 */}
-          <div className="bg-[#0a0a1a] rounded-xl p-5 border border-cyan-500/20">
+          <div className="bg-stone-100 rounded-lg p-5 border border-stone-200">
             <div className="flex items-center gap-2 mb-4">
-              <BarChart3 className="w-5 h-5 text-cyan-400" />
+              <BarChart3 className="w-5 h-5 text-stone-800" />
               <h3 className="text-lg font-semibold">置信度分析</h3>
             </div>
             
-            <div className="grid grid-cols-3 gap-4 mb-6">
-              <div className="bg-gradient-to-br from-cyan-500/20 to-transparent rounded-xl p-5 text-center border border-cyan-500/30">
-                <div className="text-sm text-gray-400 mb-2">原始识别</div>
-                <div className="text-3xl font-bold text-cyan-400 mb-1">{result.predictions.original?.class || '-'}</div>
-                <div className="text-lg text-white">{((result.predictions.original?.confidence || 0) * 100).toFixed(1)}%</div>
+            <div className="grid md:grid-cols-3 gap-4 mb-6">
+              <div className="bg-gradient-to-br from-cyan-500/20 to-transparent rounded-lg p-5 text-center border border-stone-200">
+                <div className="text-sm text-stone-600 mb-2">原始识别</div>
+                <div className="text-3xl font-bold text-stone-800 mb-1">{result.predictions.original?.class || '-'}</div>
+                <div className="text-lg text-stone-900">{((result.predictions.original?.confidence || 0) * 100).toFixed(1)}%</div>
               </div>
-              <div className="bg-gradient-to-br from-red-500/20 to-transparent rounded-xl p-5 text-center border border-red-500/30">
-                <div className="text-sm text-gray-400 mb-2">攻击后识别</div>
-                <div className="text-3xl font-bold text-red-400 mb-1">{result.predictions.attacked?.class || '-'}</div>
-                <div className="text-lg text-white">{((result.predictions.attacked?.confidence || 0) * 100).toFixed(1)}%</div>
+              <div className="bg-gradient-to-br from-red-500/20 to-transparent rounded-lg p-5 text-center border border-red-500/30">
+                <div className="text-sm text-stone-600 mb-2">攻击后识别</div>
+                <div className="text-3xl font-bold text-red-700 mb-1">{result.predictions.attacked?.class || '-'}</div>
+                <div className="text-lg text-stone-900">{((result.predictions.attacked?.confidence || 0) * 100).toFixed(1)}%</div>
               </div>
-              <div className="bg-gradient-to-br from-green-500/20 to-transparent rounded-xl p-5 text-center border border-green-500/30">
-                <div className="text-sm text-gray-400 mb-2">防御后识别</div>
-                <div className="text-3xl font-bold text-green-400 mb-1">{result.predictions.defended?.class || '-'}</div>
-                <div className="text-lg text-white">{((result.predictions.defended?.confidence || 0) * 100).toFixed(1)}%</div>
+              <div className="bg-gradient-to-br from-green-500/20 to-transparent rounded-lg p-5 text-center border border-green-500/30">
+                <div className="text-sm text-stone-600 mb-2">防御后识别</div>
+                <div className="text-3xl font-bold text-emerald-700 mb-1">{result.predictions.defended?.class || '-'}</div>
+                <div className="text-lg text-stone-900">{((result.predictions.defended?.confidence || 0) * 100).toFixed(1)}%</div>
               </div>
             </div>
 
             <ResponsiveContainer width="100%" height={180}>
               <BarChart data={chartData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#1a1a2e" />
+                <CartesianGrid strokeDasharray="3 3" stroke="#e2e4e1" />
                 <XAxis dataKey="name" stroke="#888" />
                 <YAxis domain={[0, 1]} stroke="#888" />
                 <Tooltip
-                  contentStyle={{ backgroundColor: '#1a1a2e', border: '1px solid #00d9ff', borderRadius: '8px' }}
+                  contentStyle={{ backgroundColor: '#fff', border: '1px solid #435766', borderRadius: '8px' }}
                   formatter={(value: number) => `${(value * 100).toFixed(1)}%`}
                 />
                 <Bar dataKey="value" radius={[6, 6, 0, 0]}>
@@ -114,14 +116,14 @@ function DetailModal({ result, onClose }: { result: ExperimentResult | null; onC
           </div>
 
           {/* 图像对比 */}
-          <div className="bg-[#0a0a1a] rounded-xl p-5 border border-cyan-500/20">
+          <div className="bg-stone-100 rounded-lg p-5 border border-stone-200">
             <div className="flex items-center gap-2 mb-4">
-              <Image className="w-5 h-5 text-cyan-400" />
+              <Image className="w-5 h-5 text-stone-800" />
               <h3 className="text-lg font-semibold">图像对比</h3>
             </div>
-            <div className="grid grid-cols-3 gap-4">
-              <div className="bg-[#1a1a2e] rounded-lg p-3 border border-cyan-500/10">
-                <div className="text-sm text-cyan-400 mb-2 text-center font-medium">原始</div>
+            <div className="grid md:grid-cols-3 gap-4">
+              <div className="bg-white rounded-lg p-3 border border-cyan-500/10">
+                <div className="text-sm text-stone-800 mb-2 text-center font-medium">原始</div>
                 {result.images.original ? (
                   <img
                     src={`/files/${result.images.original}`}
@@ -129,11 +131,11 @@ function DetailModal({ result, onClose }: { result: ExperimentResult | null; onC
                     className="w-full rounded-lg"
                   />
                 ) : (
-                  <div className="text-gray-400 text-center py-8">暂无图像</div>
+                  <div className="text-stone-600 text-center py-8">暂无图像</div>
                 )}
               </div>
-              <div className="bg-[#1a1a2e] rounded-lg p-3 border border-red-500/10">
-                <div className="text-sm text-red-400 mb-2 text-center font-medium">攻击后</div>
+              <div className="bg-white rounded-lg p-3 border border-red-500/10">
+                <div className="text-sm text-red-700 mb-2 text-center font-medium">攻击后</div>
                 {result.images.attacked ? (
                   <img
                     src={`/files/${result.images.attacked}`}
@@ -141,11 +143,11 @@ function DetailModal({ result, onClose }: { result: ExperimentResult | null; onC
                     className="w-full rounded-lg"
                   />
                 ) : (
-                  <div className="text-gray-400 text-center py-8">暂无图像</div>
+                  <div className="text-stone-600 text-center py-8">暂无图像</div>
                 )}
               </div>
-              <div className="bg-[#1a1a2e] rounded-lg p-3 border border-green-500/10">
-                <div className="text-sm text-green-400 mb-2 text-center font-medium">防御后</div>
+              <div className="bg-white rounded-lg p-3 border border-green-500/10">
+                <div className="text-sm text-emerald-700 mb-2 text-center font-medium">防御后</div>
                 {result.images.defended ? (
                   <img
                     src={`/files/${result.images.defended}`}
@@ -153,21 +155,21 @@ function DetailModal({ result, onClose }: { result: ExperimentResult | null; onC
                     className="w-full rounded-lg"
                   />
                 ) : (
-                  <div className="text-gray-400 text-center py-8">暂无图像</div>
+                  <div className="text-stone-600 text-center py-8">暂无图像</div>
                 )}
               </div>
             </div>
           </div>
 
           {/* BEV对比 */}
-          <div className="bg-[#0a0a1a] rounded-xl p-5 border border-cyan-500/20">
+          <div className="bg-stone-100 rounded-lg p-5 border border-stone-200">
             <div className="flex items-center gap-2 mb-4">
-              <Layers className="w-5 h-5 text-cyan-400" />
+              <Layers className="w-5 h-5 text-stone-800" />
               <h3 className="text-lg font-semibold">BEV对比</h3>
             </div>
-            <div className="grid grid-cols-3 gap-4">
-              <div className="bg-[#1a1a2e] rounded-lg p-3 border border-cyan-500/10">
-                <div className="text-sm text-cyan-400 mb-2 text-center font-medium">原始</div>
+            <div className="grid md:grid-cols-3 gap-4">
+              <div className="bg-white rounded-lg p-3 border border-cyan-500/10">
+                <div className="text-sm text-stone-800 mb-2 text-center font-medium">原始</div>
                 {result.bevs.original ? (
                   <img
                     src={`/files/${result.bevs.original}`}
@@ -175,11 +177,11 @@ function DetailModal({ result, onClose }: { result: ExperimentResult | null; onC
                     className="w-full rounded-lg"
                   />
                 ) : (
-                  <div className="text-gray-400 text-center py-8">暂无BEV</div>
+                  <div className="text-stone-600 text-center py-8">暂无BEV</div>
                 )}
               </div>
-              <div className="bg-[#1a1a2e] rounded-lg p-3 border border-red-500/10">
-                <div className="text-sm text-red-400 mb-2 text-center font-medium">攻击后</div>
+              <div className="bg-white rounded-lg p-3 border border-red-500/10">
+                <div className="text-sm text-red-700 mb-2 text-center font-medium">攻击后</div>
                 {result.bevs.attacked ? (
                   <img
                     src={`/files/${result.bevs.attacked}`}
@@ -187,11 +189,11 @@ function DetailModal({ result, onClose }: { result: ExperimentResult | null; onC
                     className="w-full rounded-lg"
                   />
                 ) : (
-                  <div className="text-gray-400 text-center py-8">暂无BEV</div>
+                  <div className="text-stone-600 text-center py-8">暂无BEV</div>
                 )}
               </div>
-              <div className="bg-[#1a1a2e] rounded-lg p-3 border border-green-500/10">
-                <div className="text-sm text-green-400 mb-2 text-center font-medium">防御后</div>
+              <div className="bg-white rounded-lg p-3 border border-green-500/10">
+                <div className="text-sm text-emerald-700 mb-2 text-center font-medium">防御后</div>
                 {result.bevs.defended ? (
                   <img
                     src={`/files/${result.bevs.defended}`}
@@ -199,7 +201,7 @@ function DetailModal({ result, onClose }: { result: ExperimentResult | null; onC
                     className="w-full rounded-lg"
                   />
                 ) : (
-                  <div className="text-gray-400 text-center py-8">暂无BEV</div>
+                  <div className="text-stone-600 text-center py-8">暂无BEV</div>
                 )}
               </div>
             </div>
@@ -207,7 +209,7 @@ function DetailModal({ result, onClose }: { result: ExperimentResult | null; onC
 
           {/* 综合对比图 */}
           {result.images.comparison && (
-            <div className="bg-[#0a0a1a] rounded-xl p-5 border border-cyan-500/20">
+            <div className="bg-stone-100 rounded-lg p-5 border border-stone-200">
               <h3 className="text-lg font-semibold mb-4">综合对比图</h3>
               <img
                 src={`/files/${result.images.comparison}`}
@@ -223,9 +225,10 @@ function DetailModal({ result, onClose }: { result: ExperimentResult | null; onC
 }
 
 export function HistoryPage() {
-  const navigate = useNavigate();
+
   const [history, setHistory] = useState<ExperimentResult[]>([]);
   const [selectedResult, setSelectedResult] = useState<ExperimentResult | null>(null);
+  const [query, setQuery] = useState('');
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
 
@@ -250,7 +253,7 @@ export function HistoryPage() {
   const extractTimestamp = (id: string, timestamp: string): number => {
     if (timestamp) {
       const clean = timestamp.replace(/-/g, '').replace(/_/g, '').replace(/:/g, '').replace(/ /g, '');
-      const parsed = parseInt(clean);
+      const parsed = Number(clean.replace(/\D/g, "").slice(0,14));
       if (!isNaN(parsed)) return parsed;
     }
     const idParts = id.split('_');
@@ -296,111 +299,23 @@ export function HistoryPage() {
     return id;
   };
 
-  return (
-    <div className="min-h-screen bg-[#0a0a1a] text-white">
-      {/* 顶部导航 */}
-      <header className="border-b border-cyan-500/30 bg-[#1a1a2e]/80 backdrop-blur-sm">
-        <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
-          <h1 className="text-2xl font-bold tracking-wider" style={{ fontFamily: 'Orbitron, sans-serif' }}>
-            <span className="text-cyan-400">3D</span> 对抗鲁棒性研究平台
-          </h1>
-          <nav className="flex gap-6">
-            <button onClick={() => navigate('/')} className="text-gray-400 hover:text-cyan-400 transition-colors">实验配置</button>
-            <button onClick={() => navigate('/experiment')} className="text-gray-400 hover:text-cyan-400 transition-colors">实验运行</button>
-            <button onClick={() => navigate('/history')} className="text-cyan-400 hover:text-cyan-300 transition-colors">历史记录</button>
-          </nav>
-        </div>
-      </header>
-
-      {/* 主内容区 */}
-      <div className="max-w-7xl mx-auto px-6 py-8">
-        {/* 页面标题 */}
-        <div className="flex items-center gap-3 mb-6">
-          <div className="w-12 h-12 rounded-xl bg-cyan-500/20 flex items-center justify-center">
-            <Clock className="w-6 h-6 text-cyan-400" />
-          </div>
-          <div>
-            <h2 className="text-2xl font-bold">实验历史</h2>
-            <p className="text-gray-400">按时间排序，最新实验在前</p>
-          </div>
-        </div>
-
-        {/* 实验记录网格 */}
-        {loading ? (
-          <div className="text-gray-400 animate-pulse py-16 text-center">加载中...</div>
-        ) : history.length === 0 ? (
-          <div className="text-gray-400 py-16 text-center">暂无实验记录</div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {history.map((exp) => (
-              <div
-                key={exp.id}
-                onClick={() => handleSelect(exp.id)}
-                className="bg-[#1a1a2e] rounded-xl p-5 border border-cyan-500/20 hover:border-cyan-500/40 hover:bg-cyan-500/5 transition-all cursor-pointer group"
-              >
-                {/* 时间戳 */}
-                <div className="flex items-center gap-2 mb-3">
-                  <Calendar className="w-4 h-4 text-cyan-400" />
-                  <span className="text-sm text-cyan-400 font-medium">
-                    {formatDisplayTime(exp.id, exp.timestamp)}
-                  </span>
-                </div>
-
-                {/* 样本和方法 */}
-                <div className="mb-3">
-                  <div className="text-xl font-bold mb-2">样本 {exp.sample_id}</div>
-                  <div className="flex items-center gap-3 text-sm text-gray-400">
-                    <div className="flex items-center gap-1">
-                      <Target className="w-4 h-4" />
-                      <span>{exp.attack_method}</span>
-                    </div>
-                    <div className="flex items-center gap-1">
-                      <Shield className="w-4 h-4" />
-                      <span>{exp.defense_method}</span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* 成功状态 */}
-                <div className="flex items-center gap-3">
-                  <div className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium ${
-                    exp.attack_success 
-                      ? 'bg-green-500/20 text-green-400 border border-green-500/30' 
-                      : 'bg-red-500/20 text-red-400 border border-red-500/30'
-                  }`}>
-                    {exp.attack_success ? (
-                      <CheckCircle className="w-3.5 h-3.5" />
-                    ) : (
-                      <XCircle className="w-3.5 h-3.5" />
-                    )}
-                    <span>{exp.attack_success ? '攻击成功' : '攻击失败'}</span>
-                  </div>
-                  <div className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium ${
-                    exp.defense_success 
-                      ? 'bg-green-500/20 text-green-400 border border-green-500/30' 
-                      : 'bg-red-500/20 text-red-400 border border-red-500/30'
-                  }`}>
-                    {exp.defense_success ? (
-                      <CheckCircle className="w-3.5 h-3.5" />
-                    ) : (
-                      <XCircle className="w-3.5 h-3.5" />
-                    )}
-                    <span>{exp.defense_success ? '防御成功' : '防御失败'}</span>
-                  </div>
-                </div>
-
-                {/* 点击提示 */}
-                <div className="mt-4 text-center text-sm text-gray-500 group-hover:text-cyan-400 transition-colors">
-                  点击查看详情
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-
-      {/* 详情模态框 */}
-      <DetailModal result={selectedResult} onClose={handleCloseModal} />
+  const rows = history.filter(e => [e.sample_id, e.attack_method, e.defense_method, e.timestamp, e.id]
+    .join(' ').toLowerCase().includes(query.trim().toLowerCase()));
+  return <main className="workspace">
+    <div className="heading"><h1>历史记录</h1><span>{rows.length} 次实验</span>
+      <input className="search" placeholder="搜索编号、时间或方法" value={query} onChange={e => setQuery(e.target.value)} />
     </div>
-  );
+    <div className="sheet archive"><table>
+      <thead><tr>{['运行时间','起始样本','数量','攻击方法','防御方法','首样本判定',''].map(h => <th key={h}>{h}</th>)}</tr></thead>
+      <tbody>{rows.map(e => <tr key={e.id} onClick={() => handleSelect(e.id)}>
+        <td>{formatDisplayTime(e.id, e.timestamp).replace('T',' ').slice(0,19)}</td>
+        <td>{e.sample_id}{e.mode==='simulation' && ' · 模拟'}</td>
+        <td>{e.official_kitti_metric?.samples.length ?? 1}</td>
+        <td>{e.attack_method}</td><td>{e.defense_method}</td>
+        <td>攻击{e.attack_success?'成功':'失败'} · 防御{e.defense_success?'成功':'失败'}</td>
+        <td><button>详情 →</button></td>
+      </tr>)}</tbody>
+    </table>{!rows.length && <p className="p-8 text-center">{loading?'正在读取记录…':'没有匹配的实验'}</p>}</div>
+    <DetailModal result={selectedResult} onClose={handleCloseModal} />
+  </main>;
 }

@@ -8,10 +8,23 @@ export interface SamplePreview {
   point_count: number;
 }
 
+export interface KittiMetric {
+  samples: string[];
+  valid_gt: Record<string, Record<string, number>>;
+  stages: Record<string, Record<string, number>>;
+  low_support: boolean;
+}
+
 export interface ExperimentResult {
+  official_kitti_metric?: KittiMetric;
+  aggregate?: Record<string, number>;
   id: string;
   sample_id: string;
   timestamp: string;
+  /** "real" = 真实 MVXNet 推理；"simulation" = 推理不可用时的界面演示数据 */
+  mode?: 'real' | 'simulation';
+  warnings?: string[];
+  model?: string;
   attack_method: string;
   defense_method: string;
   attack_params: {
@@ -19,6 +32,7 @@ export interface ExperimentResult {
     perturb_ratio: number;
     steps: number;
     step_size: number;
+    epsilon_image?: number;
   };
   defense_params: {
     k: number;
@@ -46,31 +60,39 @@ export interface ExperimentResult {
   };
 }
 
+async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(url, init);
+  if (!response.ok) {
+    const text = await response.text().catch(() => '');
+    throw new Error(`${url} -> HTTP ${response.status} ${text.slice(0, 200)}`);
+  }
+  return (await response.json()) as T;
+}
+
 // 获取样本列表
 export async function getSamples(): Promise<string[]> {
-  const response = await fetch(`${API_BASE}/samples`);
-  const data = await response.json();
+  const data = await requestJson<{ samples: string[] }>(`${API_BASE}/samples`);
   return data.samples;
 }
 
 // 获取样本预览
 export async function getSamplePreview(sampleId: string): Promise<SamplePreview> {
-  const response = await fetch(`${API_BASE}/samples/${sampleId}/preview`);
-  const data = await response.json();
-  return data;
+  return requestJson<SamplePreview>(`${API_BASE}/samples/${sampleId}/preview`);
 }
 
 // 运行实验
 export async function runExperiment(params: {
+  batch_size?: number;
   sample_id: string;
-  attack_method: 'FGSM' | 'PGD';
+  attack_method: 'PGD';
   attack_params: {
     epsilon: number;
     perturb_ratio: number;
     steps: number;
     step_size: number;
+    epsilon_image?: number;
   };
-  defense_method: 'SOR' | 'Gaussian';
+  defense_method: 'SOR';
   defense_params: {
     k: number;
     std_ratio: number;
@@ -78,18 +100,16 @@ export async function runExperiment(params: {
     sigma: number;
   };
 }): Promise<{ experiment_id: string; script_path: string; output_dir: string }> {
-  const response = await fetch(`${API_BASE}/experiment/run`, {
+  return requestJson(`${API_BASE}/experiment/run`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(params),
   });
-  const data = await response.json();
-  return data;
 }
 
 // 获取实验进度
 export async function getExperimentProgress(experimentId: string): Promise<{
-  status: 'running' | 'completed' | 'failed';
+  status: 'pending' | 'running' | 'completed' | 'failed';
   progress: number;
   message: string;
 }> {
@@ -107,21 +127,16 @@ export async function getExperimentProgress(experimentId: string): Promise<{
 
 // 获取实验结果
 export async function getExperimentResult(experimentId: string): Promise<ExperimentResult> {
-  const response = await fetch(`${API_BASE}/experiment/${experimentId}/result`);
-  const data = await response.json();
-  return data;
+  return requestJson<ExperimentResult>(`${API_BASE}/experiment/${experimentId}/result`);
 }
 
 // 获取历史实验列表
 export async function getHistory(): Promise<ExperimentResult[]> {
-  const response = await fetch(`${API_BASE}/history`);
-  const data = await response.json();
+  const data = await requestJson<{ experiments: ExperimentResult[] }>(`${API_BASE}/history`);
   return data.experiments;
 }
 
 // 获取历史实验详情
 export async function getHistoryDetail(experimentId: string): Promise<ExperimentResult> {
-  const response = await fetch(`${API_BASE}/history/${experimentId}`);
-  const data = await response.json();
-  return data;
+  return requestJson<ExperimentResult>(`${API_BASE}/history/${experimentId}`);
 }

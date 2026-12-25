@@ -109,8 +109,8 @@ python scripts/minimal_pointcloud_smoke_test.py --render
 source .venv/bin/activate
 python backend/app.py
 
-# 或直接在Windows Conda环境中启动
-conda activate mm3d
+# Windows：用系统 Python 3.11 启动（真实推理依赖 .deps 里的 mmcv 2.1.0，
+# 启动时自动探测；探测失败会降级 simulation 并在 result.json 标注原因）
 python backend/app.py
 ```
 
